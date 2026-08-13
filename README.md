@@ -38,7 +38,7 @@ This QA repository documents the complete quality assurance effort applied to th
 |---|---|
 | App Name | Affordableluxurywearsbyami / Glamistry |
 | Type | B2C Fashion E-Commerce Web Application |
-| URL | https://affordableluxurywearsbyami.vercel.app |
+| URL | [ShopNova](https://www.luxurywearbyami.shopnova.app/) |
 | Frontend | Next.js 14 (App Router), TypeScript, Tailwind CSS, Radix UI |
 | Backend | Firebase Firestore (NoSQL database) |
 | Authentication | Firebase Auth (Email/Password; Google OAuth present but disabled) |
@@ -100,7 +100,7 @@ This QA repository documents the complete quality assurance effort applied to th
 ## Testing Types
 
 ### Functional Testing
-Validates that every feature works according to its specification. Covers happy-path flows for authentication, shopping, checkout, order management, wishlist, dashboard, and admin operations.
+Validates that every feature works as specified. Covers happy-path flows for authentication, shopping, checkout, order management, wishlist, dashboard, and admin operations.
 
 ### Regression Testing
 A curated subset of critical test cases re-executed after every code change to confirm that existing functionality has not broken. Automated via Playwright.
