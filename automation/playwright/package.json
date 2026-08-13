@@ -1,0 +1,24 @@
+{
+  "name": "glamistry-qa-automation",
+  "version": "1.0.0",
+  "description": "Playwright E2E automation suite for the Glamistry e-commerce platform",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:auth": "playwright test tests/auth/",
+    "test:functional": "playwright test tests/functional/",
+    "test:regression": "playwright test tests/regression/",
+    "test:negative": "playwright test tests/negative/",
+    "test:smoke": "playwright test tests/regression/smoke.spec.ts",
+    "test:headed": "playwright test --headed",
+    "test:debug": "playwright test --debug",
+    "report": "playwright show-report",
+    "lint": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.48.0",
+    "@types/node": "^22.0.0",
+    "dotenv": "^16.4.5",
+    "typescript": "^5.0.0"
+  }
+}

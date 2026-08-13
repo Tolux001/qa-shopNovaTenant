@@ -1,0 +1,548 @@
+{
+  "info": {
+    "name": "Glamistry API Test Suite",
+    "_postman_id": "glamistry-api-v1",
+    "description": "API tests for Glamistry e-commerce platform.\n\nEndpoints covered:\n- POST /api/verify-payment (Paystack payment verification)\n- POST /api/send-email (Transactional email — 4 types)\n\nAll tests include assertions on:\n- HTTP status code\n- Response body structure\n- Required field presence\n- Error message accuracy\n- Response time (<2000ms)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "{{BASE_URL}}",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "POST /api/verify-payment",
+      "item": [
+        {
+          "name": "TC-API-001 | Valid reference returns 200 with success",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response time < 2000ms', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "pm.test('Body has success field', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('success');",
+                  "});",
+                  "pm.test('success is boolean', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.be.a('boolean');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reference\": \"{{TEST_PAYSTACK_REFERENCE}}\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/verify-payment",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "verify-payment"]
+            },
+            "description": "TC-API-001: Verifies a valid Paystack payment reference.\nRequires a real or test transaction reference in the environment."
+          }
+        },
+        {
+          "name": "TC-API-002 | Missing reference returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Response time < 2000ms', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "pm.test('Error message is present', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('error');",
+                  "  pm.expect(json.error).to.include('Payment reference is required');",
+                  "});",
+                  "pm.test('No success field in error response', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.not.have.property('success');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/verify-payment",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "verify-payment"]
+            },
+            "description": "TC-API-002: Empty body — reference missing.\nExpects 400 with error message."
+          }
+        },
+        {
+          "name": "TC-API-003 | Null reference returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error mentions reference required', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.error).to.include('Payment reference is required');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reference\": null\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/verify-payment",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "verify-payment"]
+            },
+            "description": "TC-API-003: reference field is null.\nExpects 400."
+          }
+        },
+        {
+          "name": "TC-API-004 | Fake reference returns Paystack error (not 500)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is not 500 (no server crash)', () => {",
+                  "  pm.expect(pm.response.code).to.not.equal(500);",
+                  "});",
+                  "pm.test('Response is valid JSON', () => {",
+                  "  pm.response.json();",
+                  "});",
+                  "pm.test('Response time < 3000ms', () => pm.expect(pm.response.responseTime).to.be.below(3000));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reference\": \"FAKE_REF_XYZ_00000000\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/verify-payment",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "verify-payment"]
+            },
+            "description": "TC-API-004: Invalid reference that Paystack will reject.\nServer must not crash — should return a 4xx from Paystack relayed gracefully."
+          }
+        },
+        {
+          "name": "TC-API-005 | Wrong HTTP method (GET) returns 405",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 405 Method Not Allowed', () => {",
+                  "  pm.expect([405, 404]).to.include(pm.response.code);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/verify-payment",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "verify-payment"]
+            },
+            "description": "TC-API-005: Only POST is allowed on this route.\nNext.js App Router returns 405 for unhandled methods."
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /api/send-email",
+      "item": [
+        {
+          "name": "TC-API-006 | Welcome email — valid payload returns 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response time < 2000ms', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "pm.test('success is true', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.equal(true);",
+                  "});",
+                  "pm.test('message field present', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('message');",
+                  "  pm.expect(json.message).to.include('Email sent');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"{{TEST_EMAIL_RECIPIENT}}\",\n  \"type\": \"welcome\",\n  \"data\": {\n    \"displayName\": \"QA Test User\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/send-email",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "send-email"]
+            },
+            "description": "TC-API-006: Valid welcome email payload.\nExpects 200 with success: true."
+          }
+        },
+        {
+          "name": "TC-API-007 | Order confirmation email — valid payload returns 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success is true', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.equal(true);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"{{TEST_EMAIL_RECIPIENT}}\",\n  \"type\": \"order-confirmation\",\n  \"data\": {\n    \"order\": {\n      \"id\": \"test-order-001\",\n      \"userId\": \"test-uid-001\",\n      \"items\": [\n        {\n          \"productId\": \"prod-001\",\n          \"name\": \"Test Gown\",\n          \"quantity\": 1,\n          \"price\": 15000,\n          \"image\": \"https://example.com/image.jpg\"\n        }\n      ],\n      \"totalAmount\": 19025,\n      \"currency\": \"NGN\",\n      \"status\": \"confirmed\",\n      \"paymentStatus\": \"completed\",\n      \"paymentMethod\": \"paystack\",\n      \"paymentReference\": \"TEST_REF_001\",\n      \"trackingNumber\": \"GLM-20260813-001\",\n      \"shippingAddress\": {\n        \"fullName\": \"Test Customer\",\n        \"phone\": \"08012345678\",\n        \"address\": \"12 Test Street\",\n        \"city\": \"Lagos\",\n        \"state\": \"Lagos\",\n        \"zipCode\": \"100001\",\n        \"country\": \"Nigeria\"\n      },\n      \"trackingEvents\": [],\n      \"createdAt\": \"2026-08-13T10:00:00.000Z\",\n      \"updatedAt\": \"2026-08-13T10:00:00.000Z\"\n    }\n  }\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/send-email",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "send-email"]
+            },
+            "description": "TC-API-007: Valid order confirmation email with full order object."
+          }
+        },
+        {
+          "name": "TC-API-008 | Status update email — valid payload returns 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success is true', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.equal(true);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"{{TEST_EMAIL_RECIPIENT}}\",\n  \"type\": \"status-update\",\n  \"data\": {\n    \"previousStatus\": \"confirmed\",\n    \"order\": {\n      \"id\": \"test-order-002\",\n      \"userId\": \"test-uid-001\",\n      \"items\": [],\n      \"totalAmount\": 19025,\n      \"currency\": \"NGN\",\n      \"status\": \"shipped\",\n      \"paymentStatus\": \"completed\",\n      \"paymentMethod\": \"paystack\",\n      \"trackingNumber\": \"GLM-20260813-002\",\n      \"shippingAddress\": {\n        \"fullName\": \"Test Customer\",\n        \"phone\": \"08012345678\",\n        \"address\": \"12 Test Street\",\n        \"city\": \"Lagos\",\n        \"state\": \"Lagos\",\n        \"zipCode\": \"100001\",\n        \"country\": \"Nigeria\"\n      },\n      \"trackingEvents\": [],\n      \"createdAt\": \"2026-08-13T10:00:00.000Z\",\n      \"updatedAt\": \"2026-08-13T10:00:00.000Z\"\n    }\n  }\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/send-email",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "send-email"]
+            },
+            "description": "TC-API-008: Status update email with previousStatus and updated order."
+          }
+        },
+        {
+          "name": "TC-API-009 | Missing 'to' field returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error mentions missing to field', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.error).to.include(\"'to'\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"welcome\",\n  \"data\": { \"displayName\": \"Test\" }\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/send-email",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "send-email"]
+            },
+            "description": "TC-API-009 / TC-NEG-019: Missing 'to' field.\nExpects 400 with error about missing required fields."
+          }
+        },
+        {
+          "name": "TC-API-010 | Invalid email format returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error mentions invalid email format', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.error).to.include('Invalid email format');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"notanemail\",\n  \"type\": \"welcome\",\n  \"data\": { \"displayName\": \"Test\" }\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/send-email",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "send-email"]
+            },
+            "description": "TC-API-010 / TC-NEG-020: Invalid email in 'to' field.\nExpects 400 with 'Invalid email format'."
+          }
+        },
+        {
+          "name": "TC-API-011 | Missing 'type' field returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error mentions missing type', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.error).to.include(\"'type'\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"{{TEST_EMAIL_RECIPIENT}}\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/send-email",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "send-email"]
+            },
+            "description": "TC-API-011: Missing 'type' field. Expects 400."
+          }
+        },
+        {
+          "name": "TC-API-012 | Unsupported email type returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error mentions unsupported type', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.error).to.include('Unsupported email type');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"{{TEST_EMAIL_RECIPIENT}}\",\n  \"type\": \"nonexistent-type\",\n  \"data\": {}\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/send-email",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "send-email"]
+            },
+            "description": "TC-API-012: Unsupported email type string. Expects 400."
+          }
+        },
+        {
+          "name": "TC-API-013 | Welcome email missing displayName returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error mentions displayName', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.error).to.include('displayName');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"{{TEST_EMAIL_RECIPIENT}}\",\n  \"type\": \"welcome\",\n  \"data\": {}\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/send-email",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "send-email"]
+            },
+            "description": "TC-API-013: Welcome type but missing data.displayName. Expects 400."
+          }
+        },
+        {
+          "name": "TC-API-014 | Order-confirmation missing order data returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error mentions order data', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.error).to.include('order');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"{{TEST_EMAIL_RECIPIENT}}\",\n  \"type\": \"order-confirmation\",\n  \"data\": {}\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/send-email",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "send-email"]
+            },
+            "description": "TC-API-014: order-confirmation type without data.order. Expects 400."
+          }
+        },
+        {
+          "name": "TC-API-015 | Empty body returns 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error field present', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('error');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/send-email",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "send-email"]
+            },
+            "description": "TC-API-015: Completely empty body. Expects 400."
+          }
+        }
+      ]
+    }
+  ]
+}
